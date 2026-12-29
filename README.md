@@ -38,17 +38,53 @@ There are a lot of ways to host a Resolve project server, but each of them has t
 
 ## Configuration
 
-There are a few things we'll need to edit at the top of the docker-compose.yml file to configure our installation:
+There are two ways to configure your installation:
+
+1. **Using a `.env` file** (recommended) - Copy `.env.example` to `.env` and customize the values. Variables not set in `.env` will fall back to the defaults shown below.
+2. **Editing `docker-compose.yml` directly** - Modify the values under `x-common` at the top of the file.
+
+The following variables are configurable:
+
+| Environment Variable | Meaning | Default |
+|---|---|---|
+| POSTGRES_DB | Name of your database. Name it whatever you like. | `database` |
+| POSTGRES_USER | Username you will use to connect to your database. The Resolve default is "postgres" | `postgres` |
+| POSTGRES_PASSWORD | Password you will use to connect to your database. The Resolve default is "DaVinci" | `DaVinci` |
+| TZ | Your timezone, here is [a list](https://en.wikipedia.org/wiki/List_of_tz_database_time_zones)| `America/Chicago` |
+| POSTGRES_LOCATION | Location your database will be stored. See [Volume Locations](#volume-locations) | `./db:/var/lib/postgresql/data` |
+| SCHEDULE | This is a [cron string](https://www.freeformatter.com/cron-expression-generator-quartz.html) for how often backups are created. can be "@daily", "@every 1h", etc | `@daily` |
+| BACKUP_KEEP_DAYS | Number of daily backups to keep before removal. | `7` |
+| BACKUP_KEEP_WEEKS | Number of weekly backups to keep before removal. | `4` |
+| BACKUP_KEEP_MONTHS | Number of monthly backups to keep before removal. | `6` |
+| BACKUP_LOCATION | Location your backups will be stored. See [Volume Locations](#volume-locations) | `./backups:/backups` |
+| PGADMIN_DEFAULT_EMAIL | Email used for PGAdmin login. Default is "admin@admin.com" | `admin@admin.com` |
+| PGADMIN_DEFAULT_PASSWORD | Password used for PGAdmin login. Default is "root" | `root` |
+| PGADMIN_PORT | String configuring port to expose PGAdmin on. Syntax is "YOUR_PORT:80" | `3001:80` |
+
+### Using a `.env` file
+
+Copy `.env.example` to `.env` and edit the values:
+
+```bash
+cp .env.example .env
+# edit .env with your preferred values
+```
+
+Then run `docker compose up -d` as usual. Docker Compose will automatically load the `.env` file and substitute the variables.
+
+### Editing docker-compose.yml directly
+
+If you prefer, you can still edit the values directly at the top of `docker-compose.yml`:
 
 ```yaml
 ---
 version: "3.8"
 x-common:
   database: &db-environment
-    POSTGRES_DB: database
+    POSTGRES_DB: &pg-db database
     POSTGRES_USER: &pg-user postgres
     POSTGRES_PASSWORD: DaVinci
-    TZ: America/Chicago
+    TZ: UTC
     POSTGRES_LOCATION: &db-location "???:/var/lib/postgresql/data"
   backup: &backup-environment
     SCHEDULE: "@daily"

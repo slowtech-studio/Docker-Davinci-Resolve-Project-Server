@@ -2,21 +2,21 @@
 version: "3.8"
 x-common:
   database: &db-environment
-    POSTGRES_DB: &pg-db database
-    POSTGRES_USER: &pg-user postgres
-    POSTGRES_PASSWORD: DaVinci
-    TZ: America/Chicago
-    POSTGRES_LOCATION: &db-location "./db:/var/lib/postgresql/data"
+    POSTGRES_DB: ${POSTGRES_DB:-database}
+    POSTGRES_USER: ${POSTGRES_USER:-postgres}
+    POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-DaVinci}
+    TZ: ${TZ:-UTC}
+    POSTGRES_LOCATION: ${POSTGRES_LOCATION:-./db:/var/lib/postgresql/data}
   backup: &backup-environment
-    SCHEDULE: "@daily"
-    BACKUP_KEEP_DAYS: 7
-    BACKUP_KEEP_WEEKS: 4
-    BACKUP_KEEP_MONTHS: 6
-    BACKUP_LOCATION: &bk-location "./backups:/backups"
+    SCHEDULE: ${SCHEDULE:-@daily}
+    BACKUP_KEEP_DAYS: ${BACKUP_KEEP_DAYS:-7}
+    BACKUP_KEEP_WEEKS: ${BACKUP_KEEP_WEEKS:-4}
+    BACKUP_KEEP_MONTHS: ${BACKUP_KEEP_MONTHS:-6}
+    BACKUP_LOCATION: ${BACKUP_LOCATION:-./backups:/backups}
   admin: &admin-environment
-    PGADMIN_DEFAULT_EMAIL: admin@admin.com
-    PGADMIN_DEFAULT_PASSWORD: root
-    PGADMIN_PORT: &pgadmin-port "3001:80"
+    PGADMIN_DEFAULT_EMAIL: ${PGADMIN_DEFAULT_EMAIL:-admin@admin.com}
+    PGADMIN_DEFAULT_PASSWORD: ${PGADMIN_DEFAULT_PASSWORD:-root}
+    PGADMIN_PORT: ${PGADMIN_PORT:-3001:80}
 #
 # ------------------------------------------------------------------------------------------
 # DANGER ZONE BELOW
@@ -35,9 +35,9 @@ services:
     environment:
       <<: [*db-environment]
     volumes:
-      - *db-location
+      - ${POSTGRES_LOCATION:-./db:/var/lib/postgresql/data}
     healthcheck:
-      test: ["CMD", "pg_isready", "-U", *pg-user, "-d", *pg-db]
+      test: ["CMD", "pg_isready", "-U", "${POSTGRES_USER:-postgres}", "-d", "${POSTGRES_DB:-database}"]
       interval: 10s
       timeout: 5s
       retries: 5
@@ -46,7 +46,7 @@ services:
     image: prodrigestivill/postgres-backup-local:13
     restart: always
     volumes:
-      - *bk-location
+      - ${BACKUP_LOCATION:-./backups:/backups}
     depends_on:
       - postgres
     environment:
@@ -65,11 +65,11 @@ services:
       <<: [*admin-environment]
       PGADMIN_SERVER_JSON_FILE: /pgadmin4-config/servers.json
     ports:
-      - *pgadmin-port
+      - ${PGADMIN_PORT:-3001:80}
     volumes:
       - pgadmin-config:/pgadmin4-config
       - pgadmin:/var/lib/pgadmin
-      - *bk-location
+      - ${BACKUP_LOCATION:-./backups:/backups}
     entrypoint: "/bin/sh"
     command:
       - -c
